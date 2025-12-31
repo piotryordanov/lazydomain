@@ -35,6 +35,7 @@ help:
     @echo "\033[1;35m  🛠️  Utilities:\033[0m"
     @echo "  just \033[0;33mclean\033[0m                   \033[0;32mClean build artifacts\033[0m"
     @echo "  just \033[0;33minstall\033[0m                 \033[0;32mInstall binary to PATH\033[0m"
+    @echo "  just \033[0;33muninstall\033[0m               \033[0;32mUninstall binary from PATH\033[0m"
     @echo ""
     @echo "\033[1;35m  📦 Release:\033[0m"
     @echo "  just \033[0;33mpub\033[0m                     \033[0;32mBump version, publish to crates.io, and install\033[0m"
@@ -91,6 +92,7 @@ import 'justfiles/testing/test-rdap.just'
 # ============================================================================
 import 'justfiles/utilities/clean.just'
 import 'justfiles/utilities/install.just'
+import 'justfiles/utilities/uninstall.just'
 import 'justfiles/utilities/demo.just'
 
 # ============================================================================
