@@ -36,6 +36,9 @@ help:
     @echo "  just \033[0;33mclean\033[0m                   \033[0;32mClean build artifacts\033[0m"
     @echo "  just \033[0;33minstall\033[0m                 \033[0;32mInstall binary to PATH\033[0m"
     @echo ""
+    @echo "\033[1;35m  📦 Release:\033[0m"
+    @echo "  just \033[0;33mpub\033[0m                     \033[0;32mBump version, publish to crates.io, and install\033[0m"
+    @echo ""
     @echo "\033[1;35m  🎬 Demo Recording:\033[0m"
     @echo "  just \033[0;33mdemo-record\033[0m             \033[0;32mRecord automated demo (VHS)\033[0m"
     @echo "  just \033[0;33mdemo-interactive\033[0m        \033[0;32mRecord manual demo (asciinema)\033[0m"
@@ -89,6 +92,11 @@ import 'justfiles/testing/test-rdap.just'
 import 'justfiles/utilities/clean.just'
 import 'justfiles/utilities/install.just'
 import 'justfiles/utilities/demo.just'
+
+# ============================================================================
+# Release Commands
+# ============================================================================
+import 'justfiles/release/pub.just'
 
 # ============================================================================
 # Namecheap API Commands
