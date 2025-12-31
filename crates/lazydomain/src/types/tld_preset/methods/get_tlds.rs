@@ -21,27 +21,43 @@ impl TldPreset {
     /// ```
     pub fn get_tlds(&self) -> Vec<String> {
         let tlds: Vec<&str> = match self {
-            TldPreset::Startup => vec![
-                "io", "co", "app", "dev", "tech", "ai",
-            ],
-            TldPreset::Enterprise => vec![
-                "com", "net", "org", "biz", "pro",
-            ],
-            TldPreset::Tech => vec![
-                "dev", "app", "cloud", "digital", "tech", "codes",
-            ],
-            TldPreset::Popular => vec![
-                "com", "net", "org", "io", "co", "ai", "xyz",
-            ],
+            TldPreset::Startup => vec!["io", "co", "app", "dev", "tech", "ai"],
+            TldPreset::Enterprise => vec!["com", "net", "org", "biz", "pro"],
+            TldPreset::Tech => vec!["dev", "app", "cloud", "digital", "tech", "codes"],
+            TldPreset::Popular => vec!["com", "net", "org", "io", "co", "ai", "dev", "xyz"],
             TldPreset::All => vec![
-                "com", "net", "org", "info", "biz", "name", "mobi", "pro",
-                "io", "co", "dev", "app", "tech", "cloud", "digital", "ai",
-                "xyz", "online", "site", "store", "shop", "club", "live",
-                "solutions", "services", "consulting", "management", "ventures",
+                "com",
+                "net",
+                "org",
+                "info",
+                "biz",
+                "name",
+                "mobi",
+                "pro",
+                "io",
+                "co",
+                "dev",
+                "app",
+                "tech",
+                "cloud",
+                "digital",
+                "ai",
+                "xyz",
+                "online",
+                "site",
+                "store",
+                "shop",
+                "club",
+                "live",
+                "solutions",
+                "services",
+                "consulting",
+                "management",
+                "ventures",
             ],
             TldPreset::Custom(tlds) => return tlds.clone(),
         };
-        
+
         tlds.into_iter().map(|s| s.to_string()).collect()
     }
 }
