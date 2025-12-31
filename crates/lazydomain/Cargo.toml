@@ -1,6 +1,6 @@
 [package]
 name = "lazydomain"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 authors = ["Alpha Innovation Labs"]
 description = "The first true TUI for domain availability checking and management"
