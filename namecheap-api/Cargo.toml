@@ -1,0 +1,38 @@
+[package]
+name = "namecheap-api"
+version = "0.1.0"
+edition = "2021"
+authors = ["Alpha Innovation Labs"]
+description = "Type-safe Rust client for the Namecheap API"
+license = "MIT OR Apache-2.0"
+keywords = ["namecheap", "domain", "api", "dns"]
+categories = ["api-bindings", "web-programming::http-client"]
+
+[lib]
+name = "namecheap_api"
+path = "src/lib.rs"
+
+[dependencies]
+# HTTP Client
+reqwest = { version = "0.12", features = ["json"] }
+
+# Async Runtime
+tokio = { version = "1.40", features = ["full"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# XML Parsing
+quick-xml = { version = "0.36", features = ["serialize"] }
+
+# Error Handling
+thiserror = "1.0"
+
+# URL Encoding
+urlencoding = "2.1"
+
+[dev-dependencies]
+mockito = "1.4"
+tokio-test = "0.4"
+uuid = { version = "1.0", features = ["v4"] }
