@@ -26,3 +26,4 @@ domain_results.json
 domain_results.csv
 namecheap-api/target
 crates/*/target/
+demo/
