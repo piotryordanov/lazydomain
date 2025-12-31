@@ -1,6 +1,32 @@
+//! Contact information for domain registration
+
 use serde::{Deserialize, Serialize};
 
+pub mod constructors;
+pub mod methods;
+
 /// Contact information for domain registration
+///
+/// Contains all required information for registering a domain through
+/// the Namecheap API, including personal details and address information.
+///
+/// # Examples
+///
+/// ```
+/// use namecheap_api::types::Contact;
+///
+/// let contact = Contact::new(
+///     "John".to_string(),
+///     "Doe".to_string(),
+///     "123 Main St".to_string(),
+///     "New York".to_string(),
+///     "NY".to_string(),
+///     "10001".to_string(),
+///     "US".to_string(),
+///     "+1.2125551234".to_string(),
+///     "john@example.com".to_string(),
+/// ).with_address2("Apt 4B".to_string());
+/// ```
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Contact {
     /// First name
@@ -23,55 +49,4 @@ pub struct Contact {
     pub phone: String,
     /// Email address
     pub email: String,
-}
-
-impl Contact {
-    /// Create a new Contact instance
-    ///
-    /// # Arguments
-    ///
-    /// * `first_name` - First name
-    /// * `last_name` - Last name
-    /// * `address1` - Street address
-    /// * `city` - City
-    /// * `state_province` - State or province
-    /// * `postal_code` - Postal code
-    /// * `country` - Country code (ISO 3166-1 alpha-2)
-    /// * `phone` - Phone number
-    /// * `email` - Email address
-    ///
-    /// # Returns
-    ///
-    /// A new Contact instance
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        first_name: String,
-        last_name: String,
-        address1: String,
-        city: String,
-        state_province: String,
-        postal_code: String,
-        country: String,
-        phone: String,
-        email: String,
-    ) -> Self {
-        Self {
-            first_name,
-            last_name,
-            address1,
-            address2: None,
-            city,
-            state_province,
-            postal_code,
-            country,
-            phone,
-            email,
-        }
-    }
-
-    /// Set optional second address line
-    pub fn with_address2(mut self, address2: String) -> Self {
-        self.address2 = Some(address2);
-        self
-    }
 }
