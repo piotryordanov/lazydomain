@@ -16,6 +16,52 @@ LazyDomain brings the power of modern TUI frameworks (like lazygit and lazydocke
 
 ## Installation 📦
 
+### From crates.io
+
+```bash
+cargo install lazydomain
+```
+
+### Platform-Specific Instructions
+
+#### macOS / Linux
+```bash
+cargo install lazydomain
+```
+
+#### Windows
+
+**Recommended: Use WSL2 (Windows Subsystem for Linux)**
+
+LazyDomain works best on Windows through WSL2 due to OpenSSL dependencies:
+
+1. **Install WSL2:**
+   ```powershell
+   wsl --install
+   ```
+
+2. **Install Ubuntu from Microsoft Store**
+
+3. **Inside WSL2, install dependencies:**
+   ```bash
+   # Update package lists
+   sudo apt-get update
+   
+   # Install build dependencies
+   sudo apt-get install build-essential pkg-config libssl-dev
+   
+   # Install Rust
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source $HOME/.cargo/env
+   ```
+
+4. **Install lazydomain:**
+   ```bash
+   cargo install lazydomain
+   ```
+
+**Note:** Native Windows installation requires Visual Studio C++ Build Tools and additional OpenSSL configuration, which can be complex. WSL2 provides a better experience.
+
 ### From Source
 
 ```bash
@@ -24,16 +70,10 @@ git clone https://github.com/yourusername/lazydomain.git
 cd lazydomain
 
 # Install with cargo
-cargo install --path .
+cargo install --path crates/lazydomain
 
 # Or use just
 just install
-```
-
-### From crates.io (coming soon)
-
-```bash
-cargo install lazydomain
 ```
 
 ## Quick Start 🏃
