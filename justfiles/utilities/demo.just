@@ -26,8 +26,8 @@ demo-record:
     vhs demo/demo.tape
     
     echo "✅ Demo recorded!"
-    echo "📹 GIF: demo/demo.gif ($(du -h demo/demo.gif | cut -f1))"
-    echo "🎥 MP4: demo/demo.mp4 ($(du -h demo/demo.mp4 | cut -f1))"
+    echo "📹 GIF: demo/lazydomain-demo.gif ($(du -h demo/lazydomain-demo.gif | cut -f1))"
+    echo "🎥 MP4: demo/lazydomain-demo.mp4 ($(du -h demo/lazydomain-demo.mp4 | cut -f1))"
 
 # Record an interactive manual demo session
 # Usage: just demo-interactive
@@ -38,30 +38,30 @@ demo-interactive:
     @echo "⏹️  Press Ctrl+D when done recording"
     @echo ""
     @mkdir -p demo
-    asciinema rec demo/demo.cast
-    @echo "✅ Demo recorded to demo/demo.cast"
+    asciinema rec demo/lazydomain-demo.cast
+    @echo "✅ Demo recorded to demo/lazydomain-demo.cast"
 
 # Replay the interactive demo
 # Usage: just demo-replay
 # Example: just demo-replay
 demo-replay:
     @echo "▶️  Replaying interactive demo..."
-    @if [ ! -f demo/demo.cast ]; then \
-        echo "❌ Error: demo/demo.cast not found. Run 'just demo-interactive' first"; \
+    @if [ ! -f demo/lazydomain-demo.cast ]; then \
+        echo "❌ Error: demo/lazydomain-demo.cast not found. Run 'just demo-interactive' first"; \
         exit 1; \
     fi
-    asciinema play demo/demo.cast
+    asciinema play demo/lazydomain-demo.cast
 
 # Upload demo to asciinema.org
 # Usage: just demo-upload
 # Example: just demo-upload
 demo-upload:
     @echo "☁️  Uploading demo to asciinema.org..."
-    @if [ ! -f demo/demo.cast ]; then \
-        echo "❌ Error: demo/demo.cast not found. Run 'just demo-interactive' first"; \
+    @if [ ! -f demo/lazydomain-demo.cast ]; then \
+        echo "❌ Error: demo/lazydomain-demo.cast not found. Run 'just demo-interactive' first"; \
         exit 1; \
     fi
-    asciinema upload demo/demo.cast
+    asciinema upload demo/lazydomain-demo.cast
     @echo "✅ Demo uploaded!"
 
 # Convert interactive demo to GIF (requires agg)
@@ -71,12 +71,12 @@ demo-gif:
     #!/usr/bin/env bash
     set -euo pipefail
     
-    echo "🎨 Converting demo.cast to GIF..."
+    echo "🎨 Converting lazydomain-demo.cast to GIF..."
     
     mkdir -p demo
     
-    if [ ! -f demo/demo.cast ]; then
-        echo "❌ Error: demo/demo.cast not found. Run 'just demo-interactive' first"
+    if [ ! -f demo/lazydomain-demo.cast ]; then
+        echo "❌ Error: demo/lazydomain-demo.cast not found. Run 'just demo-interactive' first"
         exit 1
     fi
     
@@ -85,9 +85,9 @@ demo-gif:
         cargo install --git https://github.com/asciinema/agg
     fi
     
-    agg demo/demo.cast demo/demo-interactive.gif
-    echo "✅ GIF created: demo/demo-interactive.gif"
-    echo "📊 File size: $(du -h demo/demo-interactive.gif | cut -f1)"
+    agg demo/lazydomain-demo.cast demo/lazydomain-demo-interactive.gif
+    echo "✅ GIF created: demo/lazydomain-demo-interactive.gif"
+    echo "📊 File size: $(du -h demo/lazydomain-demo-interactive.gif | cut -f1)"
 
 # Remove all demo files
 # Usage: just demo-clean
