@@ -53,7 +53,7 @@ impl HistoryManager {
     /// Creates a new history manager
     pub fn new() -> Result<Self> {
         let history_path = Self::get_history_path()?;
-        
+
         // Ensure cache directory exists
         if let Some(parent) = history_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -78,7 +78,7 @@ impl HistoryManager {
         }
 
         let content = std::fs::read_to_string(&self.history_path)?;
-        
+
         // Handle empty file or whitespace-only content
         if content.trim().is_empty() {
             return Ok(Vec::new());
@@ -92,8 +92,9 @@ impl HistoryManager {
 
     /// Saves all history entryes to disk
     fn save(&self, searches: &[HistoryEntry]) -> Result<()> {
-        let content = serde_json::to_string_pretty(searches)
-            .map_err(|e| LazyDomainError::ConfigError(format!("Failed to serialize history: {}", e)))?;
+        let content = serde_json::to_string_pretty(searches).map_err(|e| {
+            LazyDomainError::ConfigError(format!("Failed to serialize history: {}", e))
+        })?;
 
         std::fs::write(&self.history_path, content)?;
 
@@ -104,7 +105,7 @@ impl HistoryManager {
     pub fn add_search(&self, query: impl Into<String>, results: Vec<CheckResult>) -> Result<()> {
         let mut searches = self.load()?;
         let history_entry = HistoryEntry::new(query, results);
-        
+
         // Add to beginning of list (most recent first)
         searches.insert(0, history_entry);
 
@@ -136,18 +137,20 @@ impl HistoryManager {
     /// Finds a history entry by query
     pub fn find_by_query(&self, query: &str) -> Result<Option<HistoryEntry>> {
         let searches = self.load()?;
-        Ok(searches.into_iter().find(|s| s.query.eq_ignore_ascii_case(query)))
+        Ok(searches
+            .into_iter()
+            .find(|s| s.query.eq_ignore_ascii_case(query)))
     }
 
     /// Deletes a specific history entry by index
     pub fn delete_by_index(&self, index: usize) -> Result<()> {
         let mut searches = self.load()?;
-        
+
         if index < searches.len() {
             searches.remove(index);
             self.save(&searches)?;
         }
-        
+
         Ok(())
     }
 }

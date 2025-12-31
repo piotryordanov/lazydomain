@@ -51,61 +51,37 @@ async fn test_google_net_is_taken() {
 #[tokio::test]
 async fn test_google_org_is_taken() {
     let status = check_domain_status("google", "org").await;
-    assert_eq!(
-        status,
-        CheckStatus::Taken,
-        "google.org should be taken"
-    );
+    assert_eq!(status, CheckStatus::Taken, "google.org should be taken");
 }
 
 #[tokio::test]
 async fn test_google_io_is_taken() {
     let status = check_domain_status("google", "io").await;
-    assert_eq!(
-        status,
-        CheckStatus::Taken,
-        "google.io should be taken"
-    );
+    assert_eq!(status, CheckStatus::Taken, "google.io should be taken");
 }
 
 #[tokio::test]
 async fn test_microsoft_com_is_taken() {
     let status = check_domain_status("microsoft", "com").await;
-    assert_eq!(
-        status,
-        CheckStatus::Taken,
-        "microsoft.com should be taken"
-    );
+    assert_eq!(status, CheckStatus::Taken, "microsoft.com should be taken");
 }
 
 #[tokio::test]
 async fn test_microsoft_net_is_taken() {
     let status = check_domain_status("microsoft", "net").await;
-    assert_eq!(
-        status,
-        CheckStatus::Taken,
-        "microsoft.net should be taken"
-    );
+    assert_eq!(status, CheckStatus::Taken, "microsoft.net should be taken");
 }
 
 #[tokio::test]
 async fn test_amazon_com_is_taken() {
     let status = check_domain_status("amazon", "com").await;
-    assert_eq!(
-        status,
-        CheckStatus::Taken,
-        "amazon.com should be taken"
-    );
+    assert_eq!(status, CheckStatus::Taken, "amazon.com should be taken");
 }
 
 #[tokio::test]
 async fn test_facebook_com_is_taken() {
     let status = check_domain_status("facebook", "com").await;
-    assert_eq!(
-        status,
-        CheckStatus::Taken,
-        "facebook.com should be taken"
-    );
+    assert_eq!(status, CheckStatus::Taken, "facebook.com should be taken");
 }
 
 #[tokio::test]
@@ -209,14 +185,14 @@ async fn test_random_gibberish_probably_available() {
 async fn test_tld_endpoints_are_independent() {
     // REGRESSION: Ensure .com and .net use different endpoints
     // This test checks that we're hitting the right RDAP servers
-    
+
     let com_status = check_domain_status("google", "com").await;
     let net_status = check_domain_status("google", "net").await;
-    
+
     // Both should be taken
     assert_eq!(com_status, CheckStatus::Taken, "google.com should be taken");
     assert_eq!(net_status, CheckStatus::Taken, "google.net should be taken");
-    
+
     // The key test: if we were using the wrong endpoint for .net,
     // it would return Available instead of Taken
 }
@@ -244,19 +220,13 @@ async fn test_unsupported_tld_returns_error() {
 async fn test_invalid_domain_name() {
     // Test that invalid domain names are handled
     let result = Domain::new("", "com");
-    assert!(
-        result.is_err(),
-        "Empty domain name should return error"
-    );
+    assert!(result.is_err(), "Empty domain name should return error");
 }
 
 #[tokio::test]
 async fn test_invalid_tld() {
     let result = Domain::new("example", "");
-    assert!(
-        result.is_err(),
-        "Empty TLD should return error"
-    );
+    assert!(result.is_err(), "Empty TLD should return error");
 }
 
 // ============================================================================
@@ -268,15 +238,10 @@ async fn test_multiple_tlds_for_same_domain() {
     // Test checking multiple TLDs for the same domain name
     let domain_name = "google";
     let tlds = vec!["com", "net", "org", "io"];
-    
+
     for tld in tlds {
         let status = check_domain_status(domain_name, tld).await;
-        assert_eq!(
-            status,
-            CheckStatus::Taken,
-            "google.{} should be taken",
-            tld
-        );
+        assert_eq!(status, CheckStatus::Taken, "google.{} should be taken", tld);
     }
 }
 
@@ -342,7 +307,7 @@ async fn test_popular_tech_companies() {
         ("microsoft", "com"),
         ("meta", "com"),
     ];
-    
+
     for (company, tld) in companies {
         let status = check_domain_status(company, tld).await;
         assert_eq!(
@@ -364,13 +329,9 @@ async fn test_well_known_domains_across_tlds() {
         ("twitter", "com", CheckStatus::Taken),
         ("reddit", "com", CheckStatus::Taken),
     ];
-    
+
     for (domain, tld, expected) in test_cases {
         let status = check_domain_status(domain, tld).await;
-        assert_eq!(
-            status, expected,
-            "{}.{} status mismatch",
-            domain, tld
-        );
+        assert_eq!(status, expected, "{}.{} status mismatch", domain, tld);
     }
 }

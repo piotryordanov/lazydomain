@@ -29,7 +29,7 @@ impl Config {
     /// Loads config from the default config file
     pub fn load() -> Result<Self> {
         let config_path = Self::config_path()?;
-        
+
         if !config_path.exists() {
             // Create default config
             let config = Config::new();
@@ -38,16 +38,16 @@ impl Config {
         }
 
         let content = std::fs::read_to_string(&config_path)?;
-        let config: Config = toml::from_str(&content)
-            .map_err(|e| LazyDomainError::ConfigError(e.to_string()))?;
-        
+        let config: Config =
+            toml::from_str(&content).map_err(|e| LazyDomainError::ConfigError(e.to_string()))?;
+
         Ok(config)
     }
 
     /// Saves config to the default config file
     pub fn save(&self) -> Result<()> {
         let config_path = Self::config_path()?;
-        
+
         // Create config directory if it doesn't exist
         if let Some(parent) = config_path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -55,9 +55,9 @@ impl Config {
 
         let content = toml::to_string_pretty(self)
             .map_err(|e| LazyDomainError::ConfigError(e.to_string()))?;
-        
+
         std::fs::write(&config_path, content)?;
-        
+
         Ok(())
     }
 
@@ -65,9 +65,9 @@ impl Config {
     fn config_path() -> Result<PathBuf> {
         dirs::config_dir()
             .map(|p| p.join(APP_NAME).join(CONFIG_FILE_NAME))
-            .ok_or_else(|| LazyDomainError::ConfigError(
-                "Could not determine config directory".to_string()
-            ))
+            .ok_or_else(|| {
+                LazyDomainError::ConfigError("Could not determine config directory".to_string())
+            })
     }
 }
 

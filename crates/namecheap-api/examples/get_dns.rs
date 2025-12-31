@@ -9,7 +9,6 @@
 /// export DOMAIN_NAME=example.com
 /// cargo run --example get_dns
 /// ```
-
 use namecheap_api::client::{Environment, NamecheapClient};
 use namecheap_api::dns;
 
@@ -18,8 +17,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Read credentials from environment variables
     let api_user = std::env::var("NAMECHEAP_API_USER")
         .expect("NAMECHEAP_API_USER environment variable not set");
-    let api_key = std::env::var("NAMECHEAP_API_KEY")
-        .expect("NAMECHEAP_API_KEY environment variable not set");
+    let api_key =
+        std::env::var("NAMECHEAP_API_KEY").expect("NAMECHEAP_API_KEY environment variable not set");
     let username = std::env::var("NAMECHEAP_USERNAME")
         .expect("NAMECHEAP_USERNAME environment variable not set");
     let client_ip = std::env::var("NAMECHEAP_CLIENT_IP")
@@ -45,10 +44,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(records) => {
             println!("\n✅ Found {} DNS records:\n", records.len());
             for record in records {
-                println!("  • {} {} -> {}", 
-                    record.name, 
-                    record.record_type, 
-                    record.address
+                println!(
+                    "  • {} {} -> {}",
+                    record.name, record.record_type, record.address
                 );
                 println!("    TTL: {} seconds", record.ttl);
                 if let Some(mx_pref) = record.mx_pref {

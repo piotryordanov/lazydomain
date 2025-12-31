@@ -96,8 +96,7 @@ struct HostXml {
 }
 
 fn parse_dns_response(xml: &str) -> Result<Vec<DnsRecord>> {
-    let response: ApiResponse<DnsGetHostsResponse> =
-        from_str(xml).map_err(Error::XmlError)?;
+    let response: ApiResponse<DnsGetHostsResponse> = from_str(xml).map_err(Error::XmlError)?;
 
     let records = response
         .command_response
@@ -105,10 +104,7 @@ fn parse_dns_response(xml: &str) -> Result<Vec<DnsRecord>> {
         .hosts
         .into_iter()
         .map(|h| {
-            let record_type = h
-                .record_type
-                .parse::<RecordType>()
-                .unwrap_or(RecordType::A);
+            let record_type = h.record_type.parse::<RecordType>().unwrap_or(RecordType::A);
 
             let ttl = h.ttl.parse::<u32>().unwrap_or(1800);
 

@@ -3,8 +3,8 @@
 use crate::error::{LazyDomainError, Result};
 use crate::types::{CheckResult, Domain};
 use std::time::Duration;
-use trust_dns_resolver::TokioAsyncResolver;
 use trust_dns_resolver::config::{ResolverConfig, ResolverOpts};
+use trust_dns_resolver::TokioAsyncResolver;
 
 /// RDAP client for domain availability checking
 pub struct RdapClient {
@@ -21,18 +21,19 @@ impl RdapClient {
             .map_err(|e| LazyDomainError::ConfigError(e.to_string()))?;
 
         // Create DNS resolver with default system configuration
-        let dns_resolver = TokioAsyncResolver::tokio(
-            ResolverConfig::default(),
-            ResolverOpts::default()
-        );
+        let dns_resolver =
+            TokioAsyncResolver::tokio(ResolverConfig::default(), ResolverOpts::default());
 
-        Ok(RdapClient { client, dns_resolver })
+        Ok(RdapClient {
+            client,
+            dns_resolver,
+        })
     }
 
     /// Checks domain availability using RDAP
     pub async fn check_domain(&self, domain: &Domain) -> Result<CheckResult> {
         let fqdn = domain.to_fqdn();
-        
+
         // Get the correct RDAP server for this TLD
         let rdap_url = match get_rdap_server(&domain.tld) {
             Some(base_url) => format!("{}/domain/{}", base_url, fqdn),
@@ -44,7 +45,7 @@ impl RdapClient {
                 ));
             }
         };
-        
+
         match self.client.get(&rdap_url).send().await {
             Ok(response) => {
                 if response.status().is_success() {
@@ -71,7 +72,7 @@ impl RdapClient {
                     } else {
                         None
                     };
-                    
+
                     Ok(CheckResult::taken(
                         domain.name.clone(),
                         domain.tld.clone(),
@@ -99,21 +100,22 @@ impl RdapClient {
     }
 
     /// Verifies domain availability using DNS resolution as a fallback
-    /// 
+    ///
     /// When RDAP returns 404 (not found), we double-check by attempting DNS resolution.
     /// If the domain has DNS records (A, AAAA, CNAME, MX, etc.), it's taken.
     /// If it doesn't resolve, it's truly available.
     async fn verify_with_dns(&self, domain: &Domain) -> Result<CheckResult> {
         let fqdn = domain.to_fqdn();
-        
+
         // Try to resolve A records (IPv4) - most common record type
         // If we get any valid response, the domain is registered
         // DNS is fast - use shorter timeout than HTTP
         let lookup_result = tokio::time::timeout(
             Duration::from_secs(crate::constants::DNS_TIMEOUT_SECS),
-            self.dns_resolver.lookup_ip(&fqdn)
-        ).await;
-        
+            self.dns_resolver.lookup_ip(&fqdn),
+        )
+        .await;
+
         match lookup_result {
             Ok(Ok(response)) => {
                 // Domain has DNS records! It's taken, even though RDAP returned 404
@@ -128,7 +130,10 @@ impl RdapClient {
             Ok(Err(_)) | Err(_) => {
                 // No DNS records found = truly available
                 // (Timeout or NXDOMAIN both mean the domain doesn't resolve)
-                Ok(CheckResult::available(domain.name.clone(), domain.tld.clone()))
+                Ok(CheckResult::available(
+                    domain.name.clone(),
+                    domain.tld.clone(),
+                ))
             }
         }
     }
@@ -141,27 +146,25 @@ fn get_rdap_server(tld: &str) -> Option<String> {
         // Verisign TLDs - each has its own endpoint path
         "com" => Some("https://rdap.verisign.com/com/v1".to_string()),
         "net" => Some("https://rdap.verisign.com/net/v1".to_string()),
-        
+
         // Identity Digital (formerly Donuts) - many new gTLDs
-        "io" | "co" | "app" | "dev" | "tech" | "cloud" | "digital" | "ai" | 
-        "xyz" | "online" | "site" | "store" | "shop" | "club" | "live" |
-        "solutions" | "services" | "consulting" | "management" | "ventures" |
-        "codes" | "design" | "studio" | "agency" | "media" | "photo" | "video" => {
-            Some("https://rdap.identitydigital.services/rdap".to_string())
-        },
-        
+        "io" | "co" | "app" | "dev" | "tech" | "cloud" | "digital" | "ai" | "xyz" | "online"
+        | "site" | "store" | "shop" | "club" | "live" | "solutions" | "services" | "consulting"
+        | "management" | "ventures" | "codes" | "design" | "studio" | "agency" | "media"
+        | "photo" | "video" => Some("https://rdap.identitydigital.services/rdap".to_string()),
+
         // Public Interest Registry (.org)
         "org" => Some("https://rdap.publicinterestregistry.org/rdap".to_string()),
-        
+
         // Afilias (.info, .mobi, .pro)
         "info" | "mobi" | "pro" => Some("https://rdap.afilias.net/rdap/afilias".to_string()),
-        
+
         // NeuStar (.biz, .us)
         "biz" | "us" => Some("https://rdap.nic.biz".to_string()),
-        
+
         // .name
         "name" => Some("https://rdap.nic.name".to_string()),
-        
+
         // Fallback: no known RDAP server
         _ => None,
     }
@@ -225,18 +228,19 @@ impl BatchChecker {
     #[allow(dead_code)]
     pub async fn check_domains(&self, domains: Vec<Domain>) -> Vec<CheckResult> {
         let mut results = Vec::new();
-        
+
         // Simplified MVP: sequential checking (concurrent will be added post-MVP)
         for domain in domains {
-            let result = self.rdap_client.check_domain(&domain).await
-                .unwrap_or_else(|_| CheckResult::error(
-                    domain.name.clone(),
-                    domain.tld.clone(),
-                    "Check failed",
-                ));
+            let result = self
+                .rdap_client
+                .check_domain(&domain)
+                .await
+                .unwrap_or_else(|_| {
+                    CheckResult::error(domain.name.clone(), domain.tld.clone(), "Check failed")
+                });
             results.push(result);
         }
-        
+
         results
     }
 }

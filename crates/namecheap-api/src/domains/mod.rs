@@ -78,7 +78,7 @@ pub async fn create(
     whois_guard: bool,
 ) -> Result<RegistrationResult> {
     let billing = billing_contact.unwrap_or(registrant_contact);
-    
+
     // Create owned strings for numeric values
     let years_str = years.to_string();
 
@@ -89,7 +89,10 @@ pub async fn create(
         ("RegistrantLastName", &registrant_contact.last_name),
         ("RegistrantAddress1", &registrant_contact.address1),
         ("RegistrantCity", &registrant_contact.city),
-        ("RegistrantStateProvince", &registrant_contact.state_province),
+        (
+            "RegistrantStateProvince",
+            &registrant_contact.state_province,
+        ),
         ("RegistrantPostalCode", &registrant_contact.postal_code),
         ("RegistrantCountry", &registrant_contact.country),
         ("RegistrantPhone", &registrant_contact.phone),
@@ -121,10 +124,7 @@ pub async fn create(
         ("AuxBillingCountry", &billing.country),
         ("AuxBillingPhone", &billing.phone),
         ("AuxBillingEmailAddress", &billing.email),
-        (
-            "AddFreeWhoisguard",
-            if whois_guard { "yes" } else { "no" },
-        ),
+        ("AddFreeWhoisguard", if whois_guard { "yes" } else { "no" }),
         ("WGEnabled", if whois_guard { "yes" } else { "no" }),
     ];
 
@@ -134,7 +134,7 @@ pub async fn create(
     let tech_addr2 = tech_contact.address2.clone();
     let admin_addr2 = admin_contact.address2.clone();
     let billing_addr2 = billing.address2.clone();
-    
+
     if let Some(ref addr2) = reg_addr2 {
         params.push(("RegistrantAddress2", addr2.as_str()));
     }
@@ -195,7 +195,7 @@ pub async fn create(
 pub async fn list(client: &NamecheapClient, page: u32, page_size: u32) -> Result<Vec<Domain>> {
     let page_str = page.to_string();
     let page_size_str = page_size.to_string();
-    
+
     let params = vec![
         ("Page", page_str.as_str()),
         ("PageSize", page_size_str.as_str()),
@@ -203,7 +203,7 @@ pub async fn list(client: &NamecheapClient, page: u32, page_size: u32) -> Result
 
     let url = client.build_url("namecheap.domains.getList", &params);
     let response = client.send_request(&url).await?;
-    
+
     // Debug: print raw response if DEBUG env var is set
     if std::env::var("DEBUG").is_ok() {
         eprintln!("DEBUG: Raw XML Response:\n{}\n", response);
@@ -276,8 +276,7 @@ struct DomainXml {
 }
 
 fn parse_registration_response(xml: &str) -> Result<RegistrationResult> {
-    let response: ApiResponse<DomainCreateResponse> =
-        from_str(xml).map_err(Error::XmlError)?;
+    let response: ApiResponse<DomainCreateResponse> = from_str(xml).map_err(Error::XmlError)?;
 
     let result = response.command_response.result;
     Ok(RegistrationResult::new(
@@ -291,8 +290,7 @@ fn parse_registration_response(xml: &str) -> Result<RegistrationResult> {
 }
 
 fn parse_domain_list_response(xml: &str) -> Result<Vec<Domain>> {
-    let response: ApiResponse<DomainListResponse> =
-        from_str(xml).map_err(Error::XmlError)?;
+    let response: ApiResponse<DomainListResponse> = from_str(xml).map_err(Error::XmlError)?;
 
     let domains = response
         .command_response

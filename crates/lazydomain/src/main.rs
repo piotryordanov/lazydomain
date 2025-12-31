@@ -3,12 +3,12 @@
 //! This is the main entry point for the application.
 
 mod app;
-mod history;
 mod checker;
 mod config;
 mod constants;
 mod error;
 mod export;
+mod history;
 mod types;
 mod ui;
 

@@ -120,7 +120,8 @@ mod tests {
         };
 
         // Replace with a domain you own in the sandbox environment
-        let test_domain = std::env::var("TEST_DOMAIN").unwrap_or_else(|_| "example.com".to_string());
+        let test_domain =
+            std::env::var("TEST_DOMAIN").unwrap_or_else(|_| "example.com".to_string());
 
         let result = dns::get_hosts(&client, &test_domain).await;
         match result {

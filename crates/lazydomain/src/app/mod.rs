@@ -4,10 +4,10 @@
 //! The App struct manages the TUI state, handles user input, and coordinates
 //! domain checking operations.
 
-use crate::history::HistoryManager;
 use crate::checker::RdapClient;
 use crate::config::Config;
 use crate::error::{LazyDomainError, Result};
+use crate::history::HistoryManager;
 use crate::types::{AppState, CheckResult, Domain, TldPreset};
 use crate::{export, ui};
 use crossterm::{
@@ -22,8 +22,8 @@ use tui_textarea::TextArea;
 
 pub mod enums;
 
-pub use enums::ViewTab;
 pub(crate) use enums::HistoryFocus;
+pub use enums::ViewTab;
 
 /// Main TUI application
 pub struct App<'a> {
@@ -105,8 +105,8 @@ impl App<'static> {
         execute!(stdout, EnterAlternateScreen, EnableMouseCapture)
             .map_err(|e| LazyDomainError::TuiError(e.to_string()))?;
         let backend = CrosstermBackend::new(stdout);
-        let mut terminal = Terminal::new(backend)
-            .map_err(|e| LazyDomainError::TuiError(e.to_string()))?;
+        let mut terminal =
+            Terminal::new(backend).map_err(|e| LazyDomainError::TuiError(e.to_string()))?;
 
         let result = self.run_event_loop(&mut terminal);
 
@@ -126,13 +126,16 @@ impl App<'static> {
     }
 
     /// Main event loop
-    fn run_event_loop(&mut self, terminal: &mut Terminal<CrosstermBackend<io::Stdout>>) -> Result<()> {
+    fn run_event_loop(
+        &mut self,
+        terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    ) -> Result<()> {
         loop {
             // Update spinner animation when searching
             if self.state == AppState::Searching {
                 self.spinner_frame = (self.spinner_frame + 1) % 8;
             }
-            
+
             terminal
                 .draw(|f| self.render(f))
                 .map_err(|e| LazyDomainError::TuiError(e.to_string()))?;
@@ -145,15 +148,17 @@ impl App<'static> {
                     if self.results.len() == 1 {
                         self.table_state.select(Some(0));
                     }
-                    
+
                     // Check if all results received
                     if self.results.len() >= self.expected_results {
                         self.state = AppState::Results;
                         self.result_receiver = None; // Drop receiver
-                        
+
                         // Cache the completed search results
                         if !self.current_query.is_empty() && !self.results.is_empty() {
-                            let _ = self.history_manager.add_search(&self.current_query, self.results.clone());
+                            let _ = self
+                                .history_manager
+                                .add_search(&self.current_query, self.results.clone());
                         }
                     }
                 }
@@ -162,8 +167,8 @@ impl App<'static> {
             if event::poll(std::time::Duration::from_millis(100))
                 .map_err(|e| LazyDomainError::TuiError(e.to_string()))?
             {
-                if let Event::Key(key) = event::read()
-                    .map_err(|e| LazyDomainError::TuiError(e.to_string()))?
+                if let Event::Key(key) =
+                    event::read().map_err(|e| LazyDomainError::TuiError(e.to_string()))?
                 {
                     self.handle_key_event(key)?;
                 }
@@ -184,32 +189,54 @@ impl App<'static> {
                 let chunks = ui::create_layout(frame.area());
 
                 ui::render_tab_bar(frame, chunks[0], &self.current_tab);
-                ui::render_search_panel(frame, chunks[1], &self.search_input, &self.state, self.spinner_frame);
+                ui::render_search_panel(
+                    frame,
+                    chunks[1],
+                    &self.search_input,
+                    &self.state,
+                    self.spinner_frame,
+                );
                 ui::render_results_table(frame, chunks[2], &self.results, &mut self.table_state);
-                
-                let selected_result = self.table_state.selected().and_then(|i| self.results.get(i));
+
+                let selected_result = self
+                    .table_state
+                    .selected()
+                    .and_then(|i| self.results.get(i));
                 ui::render_details_panel(frame, chunks[3], selected_result);
-                ui::render_status_bar(frame, chunks[4], self.results.len(), self.expected_results, &self.state);
+                ui::render_status_bar(
+                    frame,
+                    chunks[4],
+                    self.results.len(),
+                    self.expected_results,
+                    &self.state,
+                );
             }
             ViewTab::History => {
                 let chunks = ui::create_history_layout(frame.area());
-                
+
                 ui::render_tab_bar(frame, chunks[0], &self.current_tab);
                 let history_entries = self.history_manager.load().unwrap_or_default();
-                
+
                 // Render left sidebar with cache list
-                ui::render_history_sidebar(frame, chunks[1], &history_entries, &mut self.history_table_state);
-                
+                ui::render_history_sidebar(
+                    frame,
+                    chunks[1],
+                    &history_entries,
+                    &mut self.history_table_state,
+                );
+
                 // Render center panel with results
-                let selected_history = self.history_table_state.selected()
+                let selected_history = self
+                    .history_table_state
+                    .selected()
                     .and_then(|i| history_entries.get(i));
                 ui::render_history_center_panel(
-                    frame, 
-                    chunks[2], 
+                    frame,
+                    chunks[2],
                     selected_history,
-                    self.history_result_table_state.selected()
+                    self.history_result_table_state.selected(),
                 );
-                
+
                 ui::render_history_status_bar(frame, chunks[3], history_entries.len());
             }
         }
@@ -304,15 +331,16 @@ impl App<'static> {
                         if self.history_focus == HistoryFocus::Sidebar {
                             if let Some(index) = self.history_table_state.selected() {
                                 self.history_manager.delete_by_index(index)?;
-                                
+
                                 // Adjust selection after deletion
                                 let history_count = self.history_manager.load()?.len();
                                 if history_count == 0 {
                                     self.history_table_state.select(None);
                                 } else if index >= history_count {
-                                    self.history_table_state.select(Some(history_count.saturating_sub(1)));
+                                    self.history_table_state
+                                        .select(Some(history_count.saturating_sub(1)));
                                 }
-                                
+
                                 // Reset result selection
                                 self.history_result_table_state.select(None);
                                 self.history_focus = HistoryFocus::Sidebar;
@@ -360,12 +388,12 @@ impl App<'static> {
             self.results = cached.results;
             self.state = AppState::Results;
             self.expected_results = self.results.len();
-            
+
             // Select first result if available
             if !self.results.is_empty() {
                 self.table_state.select(Some(0));
             }
-            
+
             return Ok(());
         }
 
@@ -390,15 +418,15 @@ impl App<'static> {
         // Spawn async tasks to check domains concurrently in background
         std::thread::spawn(move || {
             let runtime = tokio::runtime::Runtime::new().unwrap();
-            
+
             runtime.block_on(async {
                 let mut tasks = Vec::new();
-                
+
                 // Spawn concurrent tasks for all domains
                 for domain in domains {
                     let rdap_client = RdapClient::new().unwrap();
                     let tx = tx.clone();
-                    
+
                     let task = tokio::spawn(async move {
                         let result = rdap_client.check_domain(&domain).await;
                         match result {
@@ -415,10 +443,10 @@ impl App<'static> {
                             }
                         }
                     });
-                    
+
                     tasks.push(task);
                 }
-                
+
                 // Wait for all tasks to complete
                 for task in tasks {
                     let _ = task.await;
@@ -475,13 +503,18 @@ impl App<'static> {
 
         let path = std::path::PathBuf::from("domain_results.json");
         export::export_json(&self.results, &path)?;
-        
+
         Ok(())
     }
 
     /// Handles down arrow in history view
     fn handle_history_down(&mut self) {
-        let history_count = self.history_manager.load().ok().map(|c| c.len()).unwrap_or(0);
+        let history_count = self
+            .history_manager
+            .load()
+            .ok()
+            .map(|c| c.len())
+            .unwrap_or(0);
         if history_count == 0 {
             return;
         }
@@ -501,7 +534,12 @@ impl App<'static> {
 
     /// Handles up arrow in history view
     fn handle_history_up(&mut self) {
-        let history_count = self.history_manager.load().ok().map(|c| c.len()).unwrap_or(0);
+        let history_count = self
+            .history_manager
+            .load()
+            .ok()
+            .map(|c| c.len())
+            .unwrap_or(0);
         if history_count == 0 {
             return;
         }
@@ -523,7 +561,7 @@ impl App<'static> {
     fn handle_history_result_down(&mut self) {
         let history_entries = self.history_manager.load().unwrap_or_default();
         let selected_history_index = self.history_table_state.selected();
-        
+
         if let Some(cache_index) = selected_history_index {
             if let Some(cached_search) = history_entries.get(cache_index) {
                 let result_count = cached_search.results.len();
@@ -550,7 +588,7 @@ impl App<'static> {
     fn handle_history_result_up(&mut self) {
         let history_entries = self.history_manager.load().unwrap_or_default();
         let selected_history_index = self.history_table_state.selected();
-        
+
         if let Some(cache_index) = selected_history_index {
             if let Some(cached_search) = history_entries.get(cache_index) {
                 let result_count = cached_search.results.len();

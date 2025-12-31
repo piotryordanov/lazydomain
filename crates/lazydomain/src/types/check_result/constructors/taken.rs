@@ -59,7 +59,8 @@ mod tests {
 
     #[test]
     fn test_creates_taken_result_with_registrar() {
-        let result = CheckResult::taken("google", "com", Some("Markmonitor Inc.".to_string()), None);
+        let result =
+            CheckResult::taken("google", "com", Some("Markmonitor Inc.".to_string()), None);
         assert_eq!(result.registrar, Some("Markmonitor Inc.".to_string()));
     }
 }
