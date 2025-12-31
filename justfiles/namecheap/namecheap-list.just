@@ -38,4 +38,4 @@ namecheap-list PAGE="1" PAGE_SIZE="100":
     echo "📋 Listing domains from Namecheap..."
     export PAGE={{PAGE}}
     export PAGE_SIZE={{PAGE_SIZE}}
-    cargo run --example list_domains --manifest-path namecheap-api/Cargo.toml
+    cargo run --example list_domains --manifest-path crates/namecheap-api/Cargo.toml

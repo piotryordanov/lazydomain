@@ -37,4 +37,4 @@ namecheap-dns DOMAIN:
     
     echo "🌐 Fetching DNS records for {{DOMAIN}}..."
     export DOMAIN_NAME={{DOMAIN}}
-    cargo run --example get_dns --manifest-path namecheap-api/Cargo.toml
+    cargo run --example get_dns --manifest-path crates/namecheap-api/Cargo.toml

@@ -1,4 +1,8 @@
 //! Main TUI application
+//!
+//! This module contains the main application struct and all its methods.
+//! The App struct manages the TUI state, handles user input, and coordinates
+//! domain checking operations.
 
 use crate::cache::CacheManager;
 use crate::checker::RdapClient;
@@ -16,23 +20,10 @@ use std::io;
 use std::sync::mpsc::{self, Receiver, Sender};
 use tui_textarea::TextArea;
 
-/// Current view tab in the application
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ViewTab {
-    /// Main search view
-    Search,
-    /// Cache history view
-    Cache,
-}
+pub mod enums;
 
-/// Cache view focus (which panel is active)
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum CacheFocus {
-    /// Sidebar (search list) has focus
-    Sidebar,
-    /// Results panel has focus
-    Results,
-}
+pub use enums::ViewTab;
+pub(crate) use enums::CacheFocus;
 
 /// Main TUI application
 pub struct App<'a> {

@@ -4,5 +4,5 @@
 
 build:
     @echo "🔨 Building LazyDomain (debug)..."
-    cargo build
+    cargo build -p lazydomain
     @echo "✅ Build complete!"

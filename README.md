@@ -44,6 +44,9 @@ lazydomain
 
 # Or with just
 just dev
+
+# Or with cargo
+cargo run -p lazydomain
 ```
 
 ### Usage
@@ -115,7 +118,7 @@ theme = "dark"
 just dev
 
 # or
-cargo run
+cargo run -p lazydomain
 
 # Build release binary
 just build-release
@@ -134,18 +137,27 @@ just fmt
 
 ```
 lazydomain/
-├── src/
-│   ├── main.rs          # Entry point
-│   ├── app.rs           # Main TUI application
-│   ├── checker.rs       # RDAP/WHOIS clients
-│   ├── config.rs        # Configuration management
-│   ├── types.rs         # Core data types
-│   ├── ui.rs            # UI components
-│   ├── export.rs        # Export functionality
-│   ├── error/           # Error types
-│   └── constants.rs     # Application constants
+├── Cargo.toml           # Workspace configuration
+├── crates/
+│   ├── lazydomain/      # Main TUI application
+│   │   ├── Cargo.toml
+│   │   ├── src/
+│   │   │   ├── main.rs          # Entry point
+│   │   │   ├── app.rs           # Main TUI application
+│   │   │   ├── checker.rs       # RDAP/WHOIS clients
+│   │   │   ├── config.rs        # Configuration management
+│   │   │   ├── types.rs         # Core data types
+│   │   │   ├── ui.rs            # UI components
+│   │   │   ├── export.rs        # Export functionality
+│   │   │   ├── error/           # Error types
+│   │   │   └── constants.rs     # Application constants
+│   │   └── tests/               # Integration tests
+│   └── namecheap-api/   # Namecheap API client library
+│       ├── Cargo.toml
+│       ├── src/
+│       └── examples/
 ├── justfiles/           # Just recipes
-└── tests/               # Integration tests
+└── .context/            # Task tracking & reference docs
 ```
 
 ## Roadmap 🗺️

@@ -4,4 +4,4 @@
 
 dev:
     @echo "🚀 Starting LazyDomain TUI..."
-    cargo run
+    cargo run -p lazydomain

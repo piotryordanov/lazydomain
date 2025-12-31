@@ -35,6 +35,7 @@ help:
     @echo "\033[1;35m  🛠️  Utilities:\033[0m"
     @echo "  just \033[0;33mclean\033[0m                   \033[0;32mClean build artifacts\033[0m"
     @echo "  just \033[0;33minstall\033[0m                 \033[0;32mInstall binary to PATH\033[0m"
+    @echo "  just \033[0;33mdemo\033[0m                    \033[0;32mRecord TUI demo with VHS\033[0m"
     @echo ""
     @echo "\033[1;35m  🌐 Namecheap Operations:\033[0m"
     @echo "  just \033[0;33mnamecheap-list\033[0m          \033[0;32mList all domains\033[0m"
@@ -80,6 +81,7 @@ import 'justfiles/testing/test-rdap.just'
 # ============================================================================
 import 'justfiles/utilities/clean.just'
 import 'justfiles/utilities/install.just'
+import 'justfiles/utilities/demo.just'
 
 # ============================================================================
 # Namecheap API Commands
