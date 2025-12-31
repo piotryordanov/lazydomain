@@ -62,11 +62,16 @@ pub:
     git tag "v$NEW_VERSION"
     echo "✓ Created tag v$NEW_VERSION"
     
-    # Push commits and tags
-    echo "🚀 Pushing to remote..."
-    git push
-    git push --tags
-    echo "✓ Pushed commits and tags"
+    # Push commits and tags (if remote exists)
+    if git remote | grep -q .; then
+        echo "🚀 Pushing to remote..."
+        git push
+        git push --tags
+        echo "✓ Pushed commits and tags"
+    else
+        echo "⚠️  No git remote configured. Skipping push."
+        echo "   To add a remote: git remote add origin <url>"
+    fi
     
     # Publish to crates.io
     echo "📦 Publishing to crates.io..."
