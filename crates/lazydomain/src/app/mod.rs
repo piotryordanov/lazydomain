@@ -4,7 +4,7 @@
 //! The App struct manages the TUI state, handles user input, and coordinates
 //! domain checking operations.
 
-use crate::cache::CacheManager;
+use crate::history::HistoryManager;
 use crate::checker::RdapClient;
 use crate::config::Config;
 use crate::error::{LazyDomainError, Result};
@@ -23,7 +23,7 @@ use tui_textarea::TextArea;
 pub mod enums;
 
 pub use enums::ViewTab;
-pub(crate) use enums::CacheFocus;
+pub(crate) use enums::HistoryFocus;
 
 /// Main TUI application
 pub struct App<'a> {
@@ -40,18 +40,18 @@ pub struct App<'a> {
     /// Results table state
     table_state: TableState,
     /// Cache table state (for selecting cached searches)
-    cache_table_state: TableState,
+    history_table_state: TableState,
     /// Cache result table state (for selecting results within a cached search)
-    cache_result_table_state: TableState,
+    history_result_table_state: TableState,
     /// Cache view focus state
-    cache_focus: CacheFocus,
+    history_focus: HistoryFocus,
     /// Selected TLD preset
     tld_preset: TldPreset,
     /// RDAP client
     #[allow(dead_code)]
     rdap_client: RdapClient,
     /// Cache manager
-    cache_manager: CacheManager,
+    history_manager: HistoryManager,
     /// Whether to quit
     should_quit: bool,
     /// Channel for receiving domain check results
@@ -69,7 +69,7 @@ impl App<'static> {
     pub fn new() -> Result<Self> {
         let config = Config::load()?;
         let rdap_client = RdapClient::new()?;
-        let cache_manager = CacheManager::new()?;
+        let history_manager = HistoryManager::new()?;
 
         // Create a single-line text area for search input
         let mut search_input = TextArea::default();
@@ -83,12 +83,12 @@ impl App<'static> {
             search_input,
             results: Vec::new(),
             table_state: TableState::default(),
-            cache_table_state: TableState::default(),
-            cache_result_table_state: TableState::default(),
-            cache_focus: CacheFocus::Sidebar,
+            history_table_state: TableState::default(),
+            history_result_table_state: TableState::default(),
+            history_focus: HistoryFocus::Sidebar,
             tld_preset: TldPreset::Popular,
             rdap_client,
-            cache_manager,
+            history_manager,
             should_quit: false,
             result_receiver: None,
             expected_results: 0,
@@ -153,7 +153,7 @@ impl App<'static> {
                         
                         // Cache the completed search results
                         if !self.current_query.is_empty() && !self.results.is_empty() {
-                            let _ = self.cache_manager.add_search(&self.current_query, self.results.clone());
+                            let _ = self.history_manager.add_search(&self.current_query, self.results.clone());
                         }
                     }
                 }
@@ -191,26 +191,26 @@ impl App<'static> {
                 ui::render_details_panel(frame, chunks[3], selected_result);
                 ui::render_status_bar(frame, chunks[4], self.results.len(), self.expected_results, &self.state);
             }
-            ViewTab::Cache => {
-                let chunks = ui::create_cache_layout(frame.area());
+            ViewTab::History => {
+                let chunks = ui::create_history_layout(frame.area());
                 
                 ui::render_tab_bar(frame, chunks[0], &self.current_tab);
-                let cached_searches = self.cache_manager.load().unwrap_or_default();
+                let history_entries = self.history_manager.load().unwrap_or_default();
                 
                 // Render left sidebar with cache list
-                ui::render_cache_sidebar(frame, chunks[1], &cached_searches, &mut self.cache_table_state);
+                ui::render_history_sidebar(frame, chunks[1], &history_entries, &mut self.history_table_state);
                 
                 // Render center panel with results
-                let selected_cache = self.cache_table_state.selected()
-                    .and_then(|i| cached_searches.get(i));
-                ui::render_cache_center_panel(
+                let selected_history = self.history_table_state.selected()
+                    .and_then(|i| history_entries.get(i));
+                ui::render_history_center_panel(
                     frame, 
                     chunks[2], 
-                    selected_cache,
-                    self.cache_result_table_state.selected()
+                    selected_history,
+                    self.history_result_table_state.selected()
                 );
                 
-                ui::render_cache_status_bar(frame, chunks[3], cached_searches.len());
+                ui::render_history_status_bar(frame, chunks[3], history_entries.len());
             }
         }
     }
@@ -228,18 +228,18 @@ impl App<'static> {
                 return Ok(());
             }
             KeyCode::Tab => {
-                // Switch between search and cache views
+                // Switch between search and history views
                 self.current_tab = match self.current_tab {
-                    ViewTab::Search => ViewTab::Cache,
-                    ViewTab::Cache => ViewTab::Search,
+                    ViewTab::Search => ViewTab::History,
+                    ViewTab::History => ViewTab::Search,
                 };
                 return Ok(());
             }
             KeyCode::Char('D') if key.modifiers.contains(KeyModifiers::SHIFT) => {
-                // Shift+D to clear cache (only in cache view)
-                if self.current_tab == ViewTab::Cache {
-                    self.cache_manager.clear()?;
-                    self.cache_table_state.select(None);
+                // Shift+D to clear history (only in history view)
+                if self.current_tab == ViewTab::History {
+                    self.history_manager.clear()?;
+                    self.history_table_state.select(None);
                 }
                 return Ok(());
             }
@@ -275,63 +275,63 @@ impl App<'static> {
                 // Let textarea handle all other keys (including Ctrl+U, Ctrl+W, etc.)
                 self.search_input.input(key);
             }
-            ViewTab::Cache => {
+            ViewTab::History => {
                 match key.code {
                     KeyCode::Down => {
-                        match self.cache_focus {
-                            CacheFocus::Sidebar => {
-                                self.handle_cache_down();
+                        match self.history_focus {
+                            HistoryFocus::Sidebar => {
+                                self.handle_history_down();
                             }
-                            CacheFocus::Results => {
-                                self.handle_cache_result_down();
+                            HistoryFocus::Results => {
+                                self.handle_history_result_down();
                             }
                         }
                         return Ok(());
                     }
                     KeyCode::Up => {
-                        match self.cache_focus {
-                            CacheFocus::Sidebar => {
-                                self.handle_cache_up();
+                        match self.history_focus {
+                            HistoryFocus::Sidebar => {
+                                self.handle_history_up();
                             }
-                            CacheFocus::Results => {
-                                self.handle_cache_result_up();
+                            HistoryFocus::Results => {
+                                self.handle_history_result_up();
                             }
                         }
                         return Ok(());
                     }
                     KeyCode::Char('x') => {
-                        // Delete selected cache entry (only works in sidebar)
-                        if self.cache_focus == CacheFocus::Sidebar {
-                            if let Some(index) = self.cache_table_state.selected() {
-                                self.cache_manager.delete_by_index(index)?;
+                        // Delete selected history entry (only works in sidebar)
+                        if self.history_focus == HistoryFocus::Sidebar {
+                            if let Some(index) = self.history_table_state.selected() {
+                                self.history_manager.delete_by_index(index)?;
                                 
                                 // Adjust selection after deletion
-                                let cache_count = self.cache_manager.load()?.len();
-                                if cache_count == 0 {
-                                    self.cache_table_state.select(None);
-                                } else if index >= cache_count {
-                                    self.cache_table_state.select(Some(cache_count.saturating_sub(1)));
+                                let history_count = self.history_manager.load()?.len();
+                                if history_count == 0 {
+                                    self.history_table_state.select(None);
+                                } else if index >= history_count {
+                                    self.history_table_state.select(Some(history_count.saturating_sub(1)));
                                 }
                                 
                                 // Reset result selection
-                                self.cache_result_table_state.select(None);
-                                self.cache_focus = CacheFocus::Sidebar;
+                                self.history_result_table_state.select(None);
+                                self.history_focus = HistoryFocus::Sidebar;
                             }
                         }
                         return Ok(());
                     }
                     KeyCode::Left => {
                         // Move focus to sidebar
-                        self.cache_focus = CacheFocus::Sidebar;
-                        self.cache_result_table_state.select(None);
+                        self.history_focus = HistoryFocus::Sidebar;
+                        self.history_result_table_state.select(None);
                         return Ok(());
                     }
                     KeyCode::Right => {
                         // Move focus to results table
-                        if self.cache_table_state.selected().is_some() {
-                            self.cache_focus = CacheFocus::Results;
-                            if self.cache_result_table_state.selected().is_none() {
-                                self.cache_result_table_state.select(Some(0));
+                        if self.history_table_state.selected().is_some() {
+                            self.history_focus = HistoryFocus::Results;
+                            if self.history_result_table_state.selected().is_none() {
+                                self.history_result_table_state.select(Some(0));
                             }
                         }
                         return Ok(());
@@ -355,7 +355,7 @@ impl App<'static> {
         self.current_query = search_text.to_string();
 
         // Check if we have cached results for this query
-        if let Ok(Some(cached)) = self.cache_manager.find_by_query(search_text) {
+        if let Ok(Some(cached)) = self.history_manager.find_by_query(search_text) {
             // Use cached results
             self.results = cached.results;
             self.state = AppState::Results;
@@ -479,16 +479,16 @@ impl App<'static> {
         Ok(())
     }
 
-    /// Handles down arrow in cache view
-    fn handle_cache_down(&mut self) {
-        let cache_count = self.cache_manager.load().ok().map(|c| c.len()).unwrap_or(0);
-        if cache_count == 0 {
+    /// Handles down arrow in history view
+    fn handle_history_down(&mut self) {
+        let history_count = self.history_manager.load().ok().map(|c| c.len()).unwrap_or(0);
+        if history_count == 0 {
             return;
         }
 
-        let i = match self.cache_table_state.selected() {
+        let i = match self.history_table_state.selected() {
             Some(i) => {
-                if i >= cache_count - 1 {
+                if i >= history_count - 1 {
                     0
                 } else {
                     i + 1
@@ -496,42 +496,42 @@ impl App<'static> {
             }
             None => 0,
         };
-        self.cache_table_state.select(Some(i));
+        self.history_table_state.select(Some(i));
     }
 
-    /// Handles up arrow in cache view
-    fn handle_cache_up(&mut self) {
-        let cache_count = self.cache_manager.load().ok().map(|c| c.len()).unwrap_or(0);
-        if cache_count == 0 {
+    /// Handles up arrow in history view
+    fn handle_history_up(&mut self) {
+        let history_count = self.history_manager.load().ok().map(|c| c.len()).unwrap_or(0);
+        if history_count == 0 {
             return;
         }
 
-        let i = match self.cache_table_state.selected() {
+        let i = match self.history_table_state.selected() {
             Some(i) => {
                 if i == 0 {
-                    cache_count - 1
+                    history_count - 1
                 } else {
                     i - 1
                 }
             }
             None => 0,
         };
-        self.cache_table_state.select(Some(i));
+        self.history_table_state.select(Some(i));
     }
 
     /// Handles down arrow in cache results panel
-    fn handle_cache_result_down(&mut self) {
-        let cached_searches = self.cache_manager.load().unwrap_or_default();
-        let selected_cache_index = self.cache_table_state.selected();
+    fn handle_history_result_down(&mut self) {
+        let history_entries = self.history_manager.load().unwrap_or_default();
+        let selected_history_index = self.history_table_state.selected();
         
-        if let Some(cache_index) = selected_cache_index {
-            if let Some(cached_search) = cached_searches.get(cache_index) {
+        if let Some(cache_index) = selected_history_index {
+            if let Some(cached_search) = history_entries.get(cache_index) {
                 let result_count = cached_search.results.len();
                 if result_count == 0 {
                     return;
                 }
 
-                let i = match self.cache_result_table_state.selected() {
+                let i = match self.history_result_table_state.selected() {
                     Some(i) => {
                         if i >= result_count - 1 {
                             0
@@ -541,24 +541,24 @@ impl App<'static> {
                     }
                     None => 0,
                 };
-                self.cache_result_table_state.select(Some(i));
+                self.history_result_table_state.select(Some(i));
             }
         }
     }
 
     /// Handles up arrow in cache results panel
-    fn handle_cache_result_up(&mut self) {
-        let cached_searches = self.cache_manager.load().unwrap_or_default();
-        let selected_cache_index = self.cache_table_state.selected();
+    fn handle_history_result_up(&mut self) {
+        let history_entries = self.history_manager.load().unwrap_or_default();
+        let selected_history_index = self.history_table_state.selected();
         
-        if let Some(cache_index) = selected_cache_index {
-            if let Some(cached_search) = cached_searches.get(cache_index) {
+        if let Some(cache_index) = selected_history_index {
+            if let Some(cached_search) = history_entries.get(cache_index) {
                 let result_count = cached_search.results.len();
                 if result_count == 0 {
                     return;
                 }
 
-                let i = match self.cache_result_table_state.selected() {
+                let i = match self.history_result_table_state.selected() {
                     Some(i) => {
                         if i == 0 {
                             result_count - 1
@@ -568,7 +568,7 @@ impl App<'static> {
                     }
                     None => 0,
                 };
-                self.cache_result_table_state.select(Some(i));
+                self.history_result_table_state.select(Some(i));
             }
         }
     }

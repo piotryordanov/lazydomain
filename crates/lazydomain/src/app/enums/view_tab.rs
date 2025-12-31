@@ -8,6 +8,6 @@
 pub enum ViewTab {
     /// Main search view
     Search,
-    /// Cache history view
-    Cache,
+    /// Search history view
+    History,
 }

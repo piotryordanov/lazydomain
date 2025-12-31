@@ -3,7 +3,7 @@
 //! This is the main entry point for the application.
 
 mod app;
-mod cache;
+mod history;
 mod checker;
 mod config;
 mod constants;

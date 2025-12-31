@@ -1,4 +1,4 @@
-//! Search results caching functionality
+//! Search history functionality
 
 use crate::constants::APP_NAME;
 use crate::error::{LazyDomainError, Result};
@@ -7,9 +7,9 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// Represents a cached search query with its results
+/// Represents a history entry query with its results
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CachedSearch {
+pub struct HistoryEntry {
     /// The search query (domain name)
     pub query: String,
     /// Timestamp when the search was performed
@@ -18,10 +18,10 @@ pub struct CachedSearch {
     pub results: Vec<CheckResult>,
 }
 
-impl CachedSearch {
-    /// Creates a new cached search
+impl HistoryEntry {
+    /// Creates a new history entry
     pub fn new(query: impl Into<String>, results: Vec<CheckResult>) -> Self {
-        CachedSearch {
+        HistoryEntry {
             query: query.into(),
             timestamp: Utc::now(),
             results,
@@ -44,58 +44,58 @@ impl CachedSearch {
 
 /// Cache manager for storing and retrieving search history
 #[derive(Debug)]
-pub struct CacheManager {
+pub struct HistoryManager {
     /// Path to the cache file
-    cache_path: PathBuf,
+    history_path: PathBuf,
 }
 
-impl CacheManager {
-    /// Creates a new cache manager
+impl HistoryManager {
+    /// Creates a new history manager
     pub fn new() -> Result<Self> {
-        let cache_path = Self::get_cache_path()?;
+        let history_path = Self::get_history_path()?;
         
         // Ensure cache directory exists
-        if let Some(parent) = cache_path.parent() {
+        if let Some(parent) = history_path.parent() {
             std::fs::create_dir_all(parent)?;
         }
 
-        Ok(CacheManager { cache_path })
+        Ok(HistoryManager { history_path })
     }
 
     /// Gets the path to the cache file
-    fn get_cache_path() -> Result<PathBuf> {
+    fn get_history_path() -> Result<PathBuf> {
         dirs::config_dir()
-            .map(|p| p.join(APP_NAME).join("search_cache.json"))
+            .map(|p| p.join(APP_NAME).join("search_history.json"))
             .ok_or_else(|| {
                 LazyDomainError::ConfigError("Could not determine config directory".to_string())
             })
     }
 
-    /// Loads all cached searches from disk
-    pub fn load(&self) -> Result<Vec<CachedSearch>> {
-        if !self.cache_path.exists() {
+    /// Loads all history entryes from disk
+    pub fn load(&self) -> Result<Vec<HistoryEntry>> {
+        if !self.history_path.exists() {
             return Ok(Vec::new());
         }
 
-        let content = std::fs::read_to_string(&self.cache_path)?;
+        let content = std::fs::read_to_string(&self.history_path)?;
         
         // Handle empty file or whitespace-only content
         if content.trim().is_empty() {
             return Ok(Vec::new());
         }
 
-        let searches: Vec<CachedSearch> = serde_json::from_str(&content)
-            .map_err(|e| LazyDomainError::ConfigError(format!("Failed to parse cache: {}", e)))?;
+        let searches: Vec<HistoryEntry> = serde_json::from_str(&content)
+            .map_err(|e| LazyDomainError::ConfigError(format!("Failed to parse history: {}", e)))?;
 
         Ok(searches)
     }
 
-    /// Saves all cached searches to disk
-    fn save(&self, searches: &[CachedSearch]) -> Result<()> {
+    /// Saves all history entryes to disk
+    fn save(&self, searches: &[HistoryEntry]) -> Result<()> {
         let content = serde_json::to_string_pretty(searches)
-            .map_err(|e| LazyDomainError::ConfigError(format!("Failed to serialize cache: {}", e)))?;
+            .map_err(|e| LazyDomainError::ConfigError(format!("Failed to serialize history: {}", e)))?;
 
-        std::fs::write(&self.cache_path, content)?;
+        std::fs::write(&self.history_path, content)?;
 
         Ok(())
     }
@@ -103,15 +103,15 @@ impl CacheManager {
     /// Adds a new search to the cache
     pub fn add_search(&self, query: impl Into<String>, results: Vec<CheckResult>) -> Result<()> {
         let mut searches = self.load()?;
-        let cached_search = CachedSearch::new(query, results);
+        let history_entry = HistoryEntry::new(query, results);
         
         // Add to beginning of list (most recent first)
-        searches.insert(0, cached_search);
+        searches.insert(0, history_entry);
 
         // Limit cache size to prevent unbounded growth (keep last 100 searches)
-        const MAX_CACHE_SIZE: usize = 100;
-        if searches.len() > MAX_CACHE_SIZE {
-            searches.truncate(MAX_CACHE_SIZE);
+        const MAX_HISTORY_SIZE: usize = 100;
+        if searches.len() > MAX_HISTORY_SIZE {
+            searches.truncate(MAX_HISTORY_SIZE);
         }
 
         self.save(&searches)?;
@@ -119,27 +119,27 @@ impl CacheManager {
         Ok(())
     }
 
-    /// Clears all cached searches
+    /// Clears all history entryes
     pub fn clear(&self) -> Result<()> {
-        if self.cache_path.exists() {
-            std::fs::remove_file(&self.cache_path)?;
+        if self.history_path.exists() {
+            std::fs::remove_file(&self.history_path)?;
         }
         Ok(())
     }
 
-    /// Gets the total number of cached searches
+    /// Gets the total number of history entryes
     #[allow(dead_code)]
     pub fn count(&self) -> Result<usize> {
         Ok(self.load()?.len())
     }
 
-    /// Finds a cached search by query
-    pub fn find_by_query(&self, query: &str) -> Result<Option<CachedSearch>> {
+    /// Finds a history entry by query
+    pub fn find_by_query(&self, query: &str) -> Result<Option<HistoryEntry>> {
         let searches = self.load()?;
         Ok(searches.into_iter().find(|s| s.query.eq_ignore_ascii_case(query)))
     }
 
-    /// Deletes a specific cached search by index
+    /// Deletes a specific history entry by index
     pub fn delete_by_index(&self, index: usize) -> Result<()> {
         let mut searches = self.load()?;
         
@@ -152,9 +152,9 @@ impl CacheManager {
     }
 }
 
-impl Default for CacheManager {
+impl Default for HistoryManager {
     fn default() -> Self {
-        Self::new().expect("Failed to create cache manager")
+        Self::new().expect("Failed to create history manager")
     }
 }
 
@@ -176,13 +176,13 @@ mod tests {
     }
 
     #[test]
-    fn test_cached_search_creation() {
+    fn test_history_entry_creation() {
         let results = vec![
             create_test_result("example", "com", CheckStatus::Taken),
             create_test_result("example", "io", CheckStatus::Available),
         ];
 
-        let cached = CachedSearch::new("example", results.clone());
+        let history_entry = HistoryEntry::new("example", results.clone());
 
         assert_eq!(cached.query, "example");
         assert_eq!(cached.result_count(), 2);
@@ -190,7 +190,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cached_search_available_count() {
+    fn test_history_entry_available_count() {
         let results = vec![
             create_test_result("test", "com", CheckStatus::Taken),
             create_test_result("test", "io", CheckStatus::Available),
@@ -198,7 +198,7 @@ mod tests {
             create_test_result("test", "org", CheckStatus::Error),
         ];
 
-        let cached = CachedSearch::new("test", results);
+        let history_entry = HistoryEntry::new("test", results);
 
         assert_eq!(cached.result_count(), 4);
         assert_eq!(cached.available_count(), 2);

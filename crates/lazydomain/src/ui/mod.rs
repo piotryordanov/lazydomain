@@ -1,7 +1,7 @@
 //! TUI components using ratatui
 
 use crate::app::ViewTab;
-use crate::cache::CachedSearch;
+use crate::history::HistoryEntry;
 use crate::types::{AppState, CheckResult, CheckStatus};
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
@@ -135,8 +135,8 @@ pub fn render_status_bar(frame: &mut Frame, area: Rect, results_count: usize, ex
     frame.render_widget(status, area);
 }
 
-/// Renders the status bar for cache view
-pub fn render_cache_status_bar(frame: &mut Frame, area: Rect, cache_count: usize) {
+/// Renders the status bar for history view
+pub fn render_history_status_bar(frame: &mut Frame, area: Rect, history_count: usize) {
     let shortcuts = vec![
         Span::styled("↑↓", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
         Span::raw(" Navigate  "),
@@ -150,7 +150,7 @@ pub fn render_cache_status_bar(frame: &mut Frame, area: Rect, cache_count: usize
         Span::raw(" Search  "),
         Span::styled("q", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
         Span::raw(" Quit  "),
-        Span::raw(format!("| Cached: {}", cache_count)),
+        Span::raw(format!("| History: {}", history_count)),
     ];
 
     let status = Paragraph::new(Line::from(shortcuts))
@@ -218,10 +218,10 @@ pub fn render_details_panel(frame: &mut Frame, area: Rect, result: Option<&Check
 
 /// Renders the tab bar
 pub fn render_tab_bar(frame: &mut Frame, area: Rect, current_tab: &ViewTab) {
-    let titles = vec!["Search", "Cache"];
+    let titles = vec!["Search", "History"];
     let selected = match current_tab {
         ViewTab::Search => 0,
-        ViewTab::Cache => 1,
+        ViewTab::History => 1,
     };
     
     let tabs = Tabs::new(titles)
@@ -252,8 +252,8 @@ pub fn create_layout(area: Rect) -> Vec<Rect> {
         .to_vec()
 }
 
-/// Creates the cache view layout with sidebar
-pub fn create_cache_layout(area: Rect) -> Vec<Rect> {
+/// Creates the history view layout with sidebar
+pub fn create_history_layout(area: Rect) -> Vec<Rect> {
     let vertical = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -267,7 +267,7 @@ pub fn create_cache_layout(area: Rect) -> Vec<Rect> {
     let horizontal = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([
-            Constraint::Percentage(30),  // Left sidebar (cache list)
+            Constraint::Percentage(30),  // Left sidebar (history list)
             Constraint::Percentage(70),  // Center panel (results + details)
         ])
         .split(vertical[1]);
@@ -275,14 +275,14 @@ pub fn create_cache_layout(area: Rect) -> Vec<Rect> {
     vec![vertical[0], horizontal[0], horizontal[1], vertical[2]]
 }
 
-/// Renders the cache sidebar (list of cached searches)
-pub fn render_cache_sidebar(
+/// Renders the history sidebar (list of cached searches)
+pub fn render_history_sidebar(
     frame: &mut Frame,
     area: Rect,
-    cached_searches: &[CachedSearch],
+    history_entries: &[HistoryEntry],
     table_state: &mut TableState,
 ) {
-    let items: Vec<Line> = cached_searches
+    let items: Vec<Line> = history_entries
         .iter()
         .enumerate()
         .map(|(i, search)| {
@@ -330,11 +330,11 @@ pub fn render_cache_sidebar(
     frame.render_widget(paragraph, area);
 }
 
-/// Renders the cache center panel (results table + details)
-pub fn render_cache_center_panel(
+/// Renders the history center panel (results table + details)
+pub fn render_history_center_panel(
     frame: &mut Frame,
     area: Rect,
-    cached_search: Option<&CachedSearch>,
+    history_entry: Option<&HistoryEntry>,
     selected_result_index: Option<usize>,
 ) {
     // Split center panel into results table and details
@@ -346,7 +346,7 @@ pub fn render_cache_center_panel(
         ])
         .split(area);
 
-    if let Some(search) = cached_search {
+    if let Some(search) = history_entry {
         // Render results table
         let header_cells = ["Domain", "TLD", "Status", "Registrar"]
             .iter()
@@ -407,7 +407,7 @@ pub fn render_cache_center_panel(
         let selected_result = selected_result_index.and_then(|i| search.results.get(i));
         render_details_panel(frame, chunks[1], selected_result);
     } else {
-        let empty_msg = Paragraph::new("No cached search selected.\n\nUse ↑↓ to navigate the search history.")
+        let empty_msg = Paragraph::new("No history entry selected.\n\nUse ↑↓ to navigate the search history.")
             .block(
                 Block::default()
                     .title(" Cache Results ")
@@ -420,10 +420,10 @@ pub fn render_cache_center_panel(
     }
 }
 
-/// Renders the cache details panel (DEPRECATED - use render_cache_center_panel)
+/// Renders the history details panel (DEPRECATED - use render_history_center_panel)
 #[allow(dead_code)]
-pub fn render_cache_details(frame: &mut Frame, area: Rect, cached_search: Option<&CachedSearch>) {
-    let content = if let Some(search) = cached_search {
+pub fn render_history_details(frame: &mut Frame, area: Rect, history_entry: Option<&HistoryEntry>) {
+    let content = if let Some(search) = history_entry {
         let mut lines = vec![
             Line::from(vec![
                 Span::styled("Query: ", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
@@ -478,7 +478,7 @@ pub fn render_cache_details(frame: &mut Frame, area: Rect, cached_search: Option
 
         lines
     } else {
-        vec![Line::from("No cache entry selected. Use ↑↓ to navigate.")]
+        vec![Line::from("No history entry selected. Use ↑↓ to navigate.")]
     };
 
     let paragraph = Paragraph::new(content).block(

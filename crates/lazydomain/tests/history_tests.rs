@@ -1,19 +1,19 @@
-//! Integration tests for cache functionality
+//! Integration tests for history functionality
 //!
-//! Note: These tests use a shared cache file and must be run serially.
+//! Note: These tests use a shared history file and must be run serially.
 //! Run with: cargo test -- --test-threads=1
 
-use lazydomain::cache::{CacheManager, CachedSearch};
+use lazydomain::history::{CacheManager, CachedSearch};
 use lazydomain::types::{CheckResult, CheckStatus};
 use std::sync::Mutex;
 
-// Global mutex to serialize cache tests
+// Global mutex to serialize history tests
 static TEST_MUTEX: Mutex<()> = Mutex::new(());
 
-/// Helper to create a fresh cache manager and clear it
-fn create_fresh_cache_manager() -> CacheManager {
-    let manager = CacheManager::new().expect("Failed to create cache manager");
-    manager.clear().ok(); // Clear any existing cache
+/// Helper to create a fresh history manager and clear it
+fn create_fresh_history_manager() -> CacheManager {
+    let manager = CacheManager::new().expect("Failed to create history manager");
+    manager.clear().ok(); // Clear any existing history
     manager
 }
 
@@ -27,21 +27,21 @@ fn create_test_result(domain: &str, tld: &str, status: CheckStatus) -> CheckResu
 }
 
 #[test]
-fn test_cached_search_creation() {
+fn test_historyd_search_creation() {
     let results = vec![
         create_test_result("example", "com", CheckStatus::Taken),
         create_test_result("example", "io", CheckStatus::Available),
     ];
 
-    let cached = CachedSearch::new("example", results.clone());
+    let historyd = CachedSearch::new("example", results.clone());
 
-    assert_eq!(cached.query, "example");
-    assert_eq!(cached.result_count(), 2);
-    assert_eq!(cached.available_count(), 1);
+    assert_eq!(historyd.query, "example");
+    assert_eq!(historyd.result_count(), 2);
+    assert_eq!(historyd.available_count(), 1);
 }
 
 #[test]
-fn test_cached_search_available_count() {
+fn test_historyd_search_available_count() {
     let results = vec![
         create_test_result("test", "com", CheckStatus::Taken),
         create_test_result("test", "io", CheckStatus::Available),
@@ -49,24 +49,24 @@ fn test_cached_search_available_count() {
         create_test_result("test", "org", CheckStatus::Error),
     ];
 
-    let cached = CachedSearch::new("test", results);
+    let historyd = CachedSearch::new("test", results);
 
-    assert_eq!(cached.result_count(), 4);
-    assert_eq!(cached.available_count(), 2);
+    assert_eq!(historyd.result_count(), 4);
+    assert_eq!(historyd.available_count(), 2);
 }
 
 #[test]
-fn test_cache_manager_empty_load() {
+fn test_history_manager_empty_load() {
     let _lock = TEST_MUTEX.lock().unwrap();
-    let manager = create_fresh_cache_manager();
-    let searches = manager.load().expect("Failed to load cache");
+    let manager = create_fresh_history_manager();
+    let searches = manager.load().expect("Failed to load history");
     assert_eq!(searches.len(), 0);
 }
 
 #[test]
-fn test_cache_manager_add_and_load() {
+fn test_history_manager_add_and_load() {
     let _lock = TEST_MUTEX.lock().unwrap();
-    let manager = create_fresh_cache_manager();
+    let manager = create_fresh_history_manager();
     
     let results = vec![
         create_test_result("mysite", "com", CheckStatus::Taken),
@@ -75,7 +75,7 @@ fn test_cache_manager_add_and_load() {
 
     manager.add_search("mysite", results.clone()).expect("Failed to add search");
 
-    let searches = manager.load().expect("Failed to load cache");
+    let searches = manager.load().expect("Failed to load history");
     assert_eq!(searches.len(), 1);
     assert_eq!(searches[0].query, "mysite");
     assert_eq!(searches[0].result_count(), 2);
@@ -83,9 +83,9 @@ fn test_cache_manager_add_and_load() {
 }
 
 #[test]
-fn test_cache_manager_multiple_searches() {
+fn test_history_manager_multiple_searches() {
     let _lock = TEST_MUTEX.lock().unwrap();
-    let manager = create_fresh_cache_manager();
+    let manager = create_fresh_history_manager();
     
     let results1 = vec![create_test_result("google", "com", CheckStatus::Available)];
     let results2 = vec![create_test_result("facebook", "io", CheckStatus::Taken)];
@@ -95,7 +95,7 @@ fn test_cache_manager_multiple_searches() {
     manager.add_search("facebook", results2).expect("Failed to add facebook search");
     manager.add_search("alphainnovationlabs", results3).expect("Failed to add alphainnovationlabs search");
 
-    let searches = manager.load().expect("Failed to load cache");
+    let searches = manager.load().expect("Failed to load history");
     assert_eq!(searches.len(), 3);
     
     // Most recent first
@@ -105,26 +105,26 @@ fn test_cache_manager_multiple_searches() {
 }
 
 #[test]
-fn test_cache_manager_clear() {
+fn test_history_manager_clear() {
     let _lock = TEST_MUTEX.lock().unwrap();
-    let manager = create_fresh_cache_manager();
+    let manager = create_fresh_history_manager();
     
     let results = vec![create_test_result("test", "com", CheckStatus::Available)];
     manager.add_search("test", results).expect("Failed to add search");
 
-    let searches = manager.load().expect("Failed to load cache");
+    let searches = manager.load().expect("Failed to load history");
     assert_eq!(searches.len(), 1);
 
-    manager.clear().expect("Failed to clear cache");
+    manager.clear().expect("Failed to clear history");
 
-    let searches_after_clear = manager.load().expect("Failed to load cache");
+    let searches_after_clear = manager.load().expect("Failed to load history");
     assert_eq!(searches_after_clear.len(), 0);
 }
 
 #[test]
-fn test_cache_manager_count() {
+fn test_history_manager_count() {
     let _lock = TEST_MUTEX.lock().unwrap();
-    let manager = create_fresh_cache_manager();
+    let manager = create_fresh_history_manager();
     
     assert_eq!(manager.count().expect("Failed to get count"), 0);
 
